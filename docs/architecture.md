@@ -1,0 +1,31 @@
+# Architecture
+
+## Current direction
+
+- Target Windows first; keep the application modular so a later platform port is possible.
+- Use C++20, Qt 6 Widgets, and CMake.
+- Keep the first process single and local. Do not introduce services or a plugin system in the MVP.
+- Keep the initial window responsive and fast to show. Start scans and analysis only after the UI is interactive.
+
+## Planned components
+
+- **UI:** Main window, playlist, transport controls, artwork presentation, and waveform widget.
+- **Playback service:** Implemented with Qt Multimedia behind `PlaybackService`; exposes play, pause, seek, duration, position, metadata, and errors.
+- **Library/playlist:** Accept dropped files and folders, discover supported audio files, and populate the queue asynchronously.
+- **Metadata/artwork:** Use decoder-provided title, artist, and embedded cover art; BPM/key tag reading and missing-art states remain future work.
+- **Analysis:** Waveform peak generation is implemented with asynchronous Qt Multimedia decoding and a file-fingerprint cache. BPM/key estimation remains future work.
+- **Cache:** Persist analysis results keyed by file identity so repeated opens do not re-analyze unchanged tracks.
+
+## Threading and UI state
+
+The UI thread owns widgets and presentation state. File scanning, metadata extraction, artwork decoding, and audio analysis run off the UI thread. Each asynchronous result must identify its track so a late result cannot overwrite the currently selected track's display.
+
+Missing, loading, and failed values are distinct states. The UI must not invent metadata or waveform data.
+
+## Waveform representation
+
+Decode audio to PCM off the UI thread and reduce it to min/max amplitude pairs in 10 ms buckets. Cache compact peak data, not decoded PCM, using path, size, and modification time. Playback position drives the playhead; seeking through the widget requests a seek from the playback service when the track is seekable.
+
+## Dependencies and licensing
+
+Qt Multimedia is the playback backend (see `docs/adr/0001-audio-playback-backend.md`). Codec support depends on the deployed Qt Multimedia plugins; record the actual supported formats and distribution/licensing details before release.
