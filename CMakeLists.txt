@@ -17,16 +17,29 @@ set(CMAKE_AUTORCC ON)
 find_package(Qt6 6.5 REQUIRED COMPONENTS Widgets Concurrent Multimedia)
 
 qt_add_executable(MaXXXPlayer
+    src/AmbientStageWidget.cpp
+    src/AmbientStageWidget.h
     src/AudioFileScanner.cpp
     src/AudioFileScanner.h
+    src/AudioTagReader.cpp
+    src/AudioTagReader.h
+    src/ArtworkBlurService.cpp
+    src/ArtworkBlurService.h
+    src/AudioFeatureAnalyzer.cpp
+    src/AudioFeatureAnalyzer.h
     src/main.cpp
     src/MainWindow.cpp
     src/MainWindow.h
     src/PlaybackService.cpp
     src/PlaybackService.h
+    src/PlaylistFile.cpp
+    src/PlaylistFile.h
     src/WaveformAnalysisService.cpp
     src/WaveformAnalysisService.h
+    resources/brand.qrc
     src/ThemeTokens.h
+    src/TitleBarWidget.cpp
+    src/TitleBarWidget.h
     src/WaveformWidget.cpp
     src/WaveformWidget.h
 )
@@ -34,6 +47,10 @@ qt_add_executable(MaXXXPlayer
 target_link_libraries(MaXXXPlayer PRIVATE Qt6::Widgets Qt6::Concurrent Qt6::Multimedia)
 
 if(WIN32)
+    enable_language(RC)
+    target_sources(MaXXXPlayer PRIVATE resources/app.rc)
+    target_link_libraries(MaXXXPlayer PRIVATE shell32 ole32)
+
     get_filename_component(QT_INSTALL_PREFIX "${Qt6_DIR}/../../.." ABSOLUTE)
     find_program(WINDEPLOYQT_EXECUTABLE windeployqt HINTS "${QT_INSTALL_PREFIX}/bin" REQUIRED)
 
@@ -69,6 +86,18 @@ if(BUILD_TESTING)
     target_link_libraries(AudioFileScannerTests PRIVATE Qt6::Core Qt6::Test)
     add_test(NAME AudioFileScannerTests COMMAND AudioFileScannerTests)
 
+    qt_add_executable(PlaylistFileTests
+        src/AudioFileScanner.cpp
+        src/AudioFileScanner.h
+        src/PlaylistFile.cpp
+        src/PlaylistFile.h
+        tests/PlaylistFileTests.cpp
+    )
+    target_include_directories(PlaylistFileTests PRIVATE src)
+    target_link_libraries(PlaylistFileTests PRIVATE Qt6::Core Qt6::Test)
+    set_target_properties(PlaylistFileTests PROPERTIES AUTOMOC_COMPILER_PREDEFINES OFF)
+    add_test(NAME PlaylistFileTests COMMAND PlaylistFileTests)
+
     qt_add_executable(PlaybackServiceTests
         src/PlaybackService.cpp
         src/PlaybackService.h
@@ -80,6 +109,10 @@ if(BUILD_TESTING)
     set_tests_properties(PlaybackServiceTests PROPERTIES TIMEOUT 20)
 
     qt_add_executable(WaveformAnalysisServiceTests
+        src/AudioFeatureAnalyzer.cpp
+        src/AudioFeatureAnalyzer.h
+        src/AudioTagReader.cpp
+        src/AudioTagReader.h
         src/WaveformAnalysisService.cpp
         src/WaveformAnalysisService.h
         tests/WaveformAnalysisServiceTests.cpp
@@ -98,4 +131,47 @@ if(BUILD_TESTING)
     target_include_directories(WaveformWidgetTests PRIVATE src)
     target_link_libraries(WaveformWidgetTests PRIVATE Qt6::Widgets Qt6::Test)
     add_test(NAME WaveformWidgetTests COMMAND WaveformWidgetTests)
+
+    qt_add_executable(ArtworkBlurServiceTests
+        src/ArtworkBlurService.cpp
+        src/ArtworkBlurService.h
+        tests/ArtworkBlurServiceTests.cpp
+    )
+    target_include_directories(ArtworkBlurServiceTests PRIVATE src)
+    target_link_libraries(ArtworkBlurServiceTests PRIVATE Qt6::Core Qt6::Gui Qt6::Concurrent Qt6::Test)
+    add_test(NAME ArtworkBlurServiceTests COMMAND ArtworkBlurServiceTests)
+
+    qt_add_executable(MainWindowTests
+        src/AmbientStageWidget.cpp
+        src/AmbientStageWidget.h
+        src/AudioFeatureAnalyzer.cpp
+        src/AudioFeatureAnalyzer.h
+        src/AudioFileScanner.cpp
+        src/AudioFileScanner.h
+        src/AudioTagReader.cpp
+        src/AudioTagReader.h
+        src/ArtworkBlurService.cpp
+        src/ArtworkBlurService.h
+        src/MainWindow.cpp
+        src/MainWindow.h
+        src/PlaybackService.cpp
+        src/PlaybackService.h
+        src/PlaylistFile.cpp
+        src/PlaylistFile.h
+        src/ThemeTokens.h
+        src/TitleBarWidget.cpp
+        src/TitleBarWidget.h
+        src/WaveformAnalysisService.cpp
+        src/WaveformAnalysisService.h
+        src/WaveformWidget.cpp
+        src/WaveformWidget.h
+        tests/MainWindowTests.cpp
+    )
+    target_include_directories(MainWindowTests PRIVATE src)
+    target_link_libraries(MainWindowTests PRIVATE Qt6::Widgets Qt6::Concurrent Qt6::Multimedia Qt6::Test)
+    if(WIN32)
+        target_link_libraries(MainWindowTests PRIVATE shell32 ole32)
+    endif()
+    add_test(NAME MainWindowTests COMMAND MainWindowTests)
+    set_tests_properties(MainWindowTests PROPERTIES TIMEOUT 30)
 endif()

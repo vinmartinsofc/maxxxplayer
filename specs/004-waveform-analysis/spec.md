@@ -13,6 +13,7 @@ Generate and show a real audio waveform without blocking startup, playback, or t
 - Reduce audio to min/max amplitude pairs in 10 ms buckets.
 - Cache the compact peak data using a fingerprint of the file path, size, and modification time.
 - Draw peaks at the available widget resolution and overlay playback progress.
+- Cache the static played/unplayed waveform layers for the current viewport so playback updates do not rescan all audio peaks.
 - Allow seek interaction only when the player reports the active track is seekable.
 - Distinguish loading, unavailable, and ready waveform states.
 

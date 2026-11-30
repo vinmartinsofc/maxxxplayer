@@ -32,6 +32,7 @@ class AudioFileScannerTests final : public QObject
 private slots:
     void recursiveScanSortsAndFilters();
     void preservesInputOrderAndDeduplicates();
+    void sortsDialogSelectionInNaturalFilenameOrder();
 };
 
 void AudioFileScannerTests::recursiveScanSortsAndFilters()
@@ -71,6 +72,25 @@ void AudioFileScannerTests::preservesInputOrderAndDeduplicates()
         cleanAbsolutePath(firstTrack),
         cleanAbsolutePath(QDir(folder).filePath("a.flac")),
         cleanAbsolutePath(QDir(folder).filePath("b.wav"))
+    };
+    QCOMPARE(actual, expected);
+}
+
+void AudioFileScannerTests::sortsDialogSelectionInNaturalFilenameOrder()
+{
+    QTemporaryDir temporaryDirectory;
+    QVERIFY(temporaryDirectory.isValid());
+
+    const QString root = temporaryDirectory.path();
+    const QStringList actual = AudioFileScanner::sortSelectedFiles({
+        QDir(root).filePath("track10.mp3"),
+        QDir(root).filePath("track2.mp3"),
+        QDir(root).filePath("track1.mp3")
+    });
+    const QStringList expected = {
+        QDir(root).filePath("track1.mp3"),
+        QDir(root).filePath("track2.mp3"),
+        QDir(root).filePath("track10.mp3")
     };
     QCOMPARE(actual, expected);
 }

@@ -3,6 +3,7 @@
 #include <QDir>
 #include <QDirIterator>
 #include <QFileInfo>
+#include <QCollator>
 #include <QSet>
 
 #include <algorithm>
@@ -11,11 +12,7 @@ namespace
 {
 bool isAudioFile(const QFileInfo& fileInfo)
 {
-    static const QSet<QString> extensions = {
-        "aac", "aiff", "flac", "m4a", "mp3", "ogg", "opus", "wav", "wma"
-    };
-
-    return fileInfo.isFile() && extensions.contains(fileInfo.suffix().toCaseFolded());
+    return fileInfo.isFile() && AudioFileScanner::supportsAudioExtension(fileInfo.fileName());
 }
 
 QString normalizedPath(const QString& path)
@@ -45,6 +42,14 @@ QStringList scanDirectory(const QString& path)
 }
 }
 
+bool AudioFileScanner::supportsAudioExtension(const QString& path)
+{
+    static const QSet<QString> extensions = {
+        "aac", "aiff", "flac", "m4a", "mp3", "ogg", "opus", "wav", "wma"
+    };
+    return extensions.contains(QFileInfo(path).suffix().toCaseFolded());
+}
+
 QStringList AudioFileScanner::scan(const QStringList& paths)
 {
     QStringList tracks;
@@ -71,4 +76,23 @@ QStringList AudioFileScanner::scan(const QStringList& paths)
     }
 
     return tracks;
+}
+
+QStringList AudioFileScanner::sortSelectedFiles(const QStringList& paths)
+{
+    QStringList sorted = paths;
+    QCollator collator;
+    collator.setCaseSensitivity(Qt::CaseInsensitive);
+    collator.setNumericMode(true);
+    std::stable_sort(sorted.begin(), sorted.end(), [&collator](const QString& left, const QString& right) {
+        const QFileInfo leftInfo(left);
+        const QFileInfo rightInfo(right);
+        const int directoryOrder = collator.compare(leftInfo.absolutePath(), rightInfo.absolutePath());
+        if (directoryOrder != 0) {
+            return directoryOrder < 0;
+        }
+        const int fileOrder = collator.compare(leftInfo.fileName(), rightInfo.fileName());
+        return fileOrder == 0 ? left < right : fileOrder < 0;
+    });
+    return sorted;
 }

@@ -7,5 +7,5 @@
 - [x] Implement playback, pause, next/previous, duration, and seek (spec: `003-playback-transport`).
 - [ ] Read artist/title/BPM/key tags and embedded cover art.
 - [x] Generate and cache waveform peaks asynchronously (spec: `004-waveform-analysis`).
-- [ ] Estimate BPM and key asynchronously (future analysis spec).
+- [x] Estimate BPM and key asynchronously (spec: `007-audio-feature-analysis`).
 - [ ] Add focused tests for playlist ingestion, analysis states, and cache invalidation.

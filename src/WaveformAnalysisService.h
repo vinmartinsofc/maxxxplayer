@@ -12,6 +12,10 @@ struct WaveformAnalysisResult
 {
     QString path;
     QByteArray peaks;
+    int tagBpm = 0;
+    QString tagKey;
+    int bpm = 0;
+    QString key;
     QString error;
     bool cancelled = false;
 };
@@ -28,6 +32,8 @@ public:
 
 signals:
     void waveformReady(const QString& path, const QByteArray& peaks);
+    void featuresReady(const QString& path, int tagBpm, const QString& tagKey,
+                       int estimatedBpm, const QString& estimatedKey);
     void analysisFailed(const QString& path, const QString& error);
 
 private:

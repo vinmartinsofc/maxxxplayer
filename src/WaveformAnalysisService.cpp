@@ -1,5 +1,8 @@
 #include "WaveformAnalysisService.h"
 
+#include "AudioFeatureAnalyzer.h"
+#include "AudioTagReader.h"
+
 #include <QAudioBuffer>
 #include <QAudioDecoder>
 #include <QAudioFormat>
@@ -22,7 +25,7 @@
 namespace
 {
 constexpr quint32 CacheMagic = 0x4D585750;
-constexpr quint16 CacheVersion = 1;
+constexpr quint16 CacheVersion = 3;
 constexpr qint64 MaximumCacheSize = 128 * 1024 * 1024;
 
 QString cachePathFor(const QFileInfo& fileInfo)
@@ -43,14 +46,15 @@ QString cachePathFor(const QFileInfo& fileInfo)
     return QDir(cacheDirectory).filePath(QString::fromLatin1(key) + ".mwx");
 }
 
-QByteArray readCachedPeaks(const QString& cachePath, quint64 expectedSize, qint64 expectedModified)
+bool readCachedAnalysis(const QString& cachePath, quint64 expectedSize, qint64 expectedModified,
+                        WaveformAnalysisResult& result)
 {
     if (cachePath.isEmpty()) {
-        return {};
+        return false;
     }
     QFile cache(cachePath);
     if (!cache.open(QIODevice::ReadOnly) || cache.size() > MaximumCacheSize) {
-        return {};
+        return false;
     }
 
     QDataStream stream(&cache);
@@ -60,17 +64,24 @@ QByteArray readCachedPeaks(const QString& cachePath, quint64 expectedSize, qint6
     quint16 version = 0;
     quint64 fileSize = 0;
     qint64 modified = 0;
-    QByteArray peaks;
-    stream >> magic >> version >> fileSize >> modified >> peaks;
+    stream >> magic >> version >> fileSize >> modified >> result.peaks
+           >> result.tagBpm >> result.tagKey >> result.bpm >> result.key;
     if (stream.status() != QDataStream::Ok || magic != CacheMagic || version != CacheVersion
-        || fileSize != expectedSize || modified != expectedModified || peaks.isEmpty()
-        || peaks.size() % 4 != 0) {
-        return {};
+        || fileSize != expectedSize || modified != expectedModified || result.peaks.isEmpty()
+        || result.peaks.size() % 4 != 0 || result.tagBpm < 0 || result.tagBpm > 300
+        || result.bpm < 0 || result.bpm > 300) {
+        result.peaks.clear();
+        result.tagBpm = 0;
+        result.tagKey.clear();
+        result.bpm = 0;
+        result.key.clear();
+        return false;
     }
-    return peaks;
+    return true;
 }
 
-void writeCachedPeaks(const QString& cachePath, quint64 fileSize, qint64 modified, const QByteArray& peaks)
+void writeCachedAnalysis(const QString& cachePath, quint64 fileSize, qint64 modified,
+                         const WaveformAnalysisResult& result)
 {
     if (cachePath.isEmpty()) {
         return;
@@ -90,7 +101,8 @@ void writeCachedPeaks(const QString& cachePath, quint64 fileSize, qint64 modifie
     QDataStream stream(&cache);
     stream.setVersion(QDataStream::Qt_6_0);
     stream.setByteOrder(QDataStream::LittleEndian);
-    stream << CacheMagic << CacheVersion << fileSize << modified << peaks;
+    stream << CacheMagic << CacheVersion << fileSize << modified
+           << result.peaks << result.tagBpm << result.tagKey << result.bpm << result.key;
     if (stream.status() != QDataStream::Ok || !cache.commit()) {
         qWarning("Could not commit waveform cache: %s", qPrintable(cachePath));
     }
@@ -121,10 +133,12 @@ WaveformAnalysisResult decodeWaveform(const QString& path, const std::shared_ptr
     const QFileInfo fileInfo(path);
     const qint64 modified = fileInfo.lastModified().toMSecsSinceEpoch();
     const QString cachePath = cachePathFor(fileInfo);
-    result.peaks = readCachedPeaks(cachePath, static_cast<quint64>(fileInfo.size()), modified);
-    if (!result.peaks.isEmpty()) {
+    if (readCachedAnalysis(cachePath, static_cast<quint64>(fileInfo.size()), modified, result)) {
         return result;
     }
+    const AudioTagValues tags = AudioTagReader::readMusicalTags(path);
+    result.tagBpm = tags.bpm;
+    result.tagKey = tags.key;
 
     QAudioDecoder decoder;
     QEventLoop eventLoop;
@@ -134,14 +148,21 @@ WaveformAnalysisResult decodeWaveform(const QString& path, const std::shared_ptr
     int framesInBucket = 0;
     float bucketMinimum = 1.0f;
     float bucketMaximum = -1.0f;
+    double bucketEnergy = 0.0;
+    QVector<float> energyEnvelope;
+    QVector<float> analysisSamples;
+    int analysisSampleRate = 0;
+    qint64 decodedFrames = 0;
     bool decodingFinished = false;
 
     const auto flushBucket = [&] {
         if (framesInBucket > 0) {
             appendPeak(result.peaks, bucketMinimum, bucketMaximum);
+            energyEnvelope.append(static_cast<float>(std::sqrt(bucketEnergy / framesInBucket)));
             framesInBucket = 0;
             bucketMinimum = 1.0f;
             bucketMaximum = -1.0f;
+            bucketEnergy = 0.0;
         }
     };
 
@@ -155,6 +176,7 @@ WaveformAnalysisResult decodeWaveform(const QString& path, const std::shared_ptr
 
             if (bucketFrames == 0) {
                 bucketFrames = qMax(1, format.sampleRate() / 100);
+                analysisSampleRate = qMax(1, format.sampleRate() / 4);
             }
 
             const auto* data = static_cast<const char*>(buffer.constData<void>());
@@ -179,6 +201,12 @@ WaveformAnalysisResult decodeWaveform(const QString& path, const std::shared_ptr
 
                 bucketMinimum = qMin(bucketMinimum, monoSample);
                 bucketMaximum = qMax(bucketMaximum, monoSample);
+                bucketEnergy += static_cast<double>(monoSample) * monoSample;
+                if (decodedFrames % 4 == 0
+                    && analysisSamples.size() < analysisSampleRate * 60) {
+                    analysisSamples.append(monoSample);
+                }
+                ++decodedFrames;
                 if (++framesInBucket >= bucketFrames) {
                     flushBucket();
                 }
@@ -226,7 +254,16 @@ WaveformAnalysisResult decodeWaveform(const QString& path, const std::shared_ptr
         result.error = "The decoder returned no audio samples";
     }
     if (result.error.isEmpty()) {
-        writeCachedPeaks(cachePath, static_cast<quint64>(fileInfo.size()), modified, result.peaks);
+        const AudioFeatureEstimate estimate =
+            AudioFeatureAnalyzer::estimate(energyEnvelope, analysisSamples, analysisSampleRate);
+        if (cancelled->load()) {
+            result.cancelled = true;
+            result.peaks.clear();
+            return result;
+        }
+        result.bpm = estimate.bpm;
+        result.key = estimate.key;
+        writeCachedAnalysis(cachePath, static_cast<quint64>(fileInfo.size()), modified, result);
     }
     return result;
 }
@@ -243,6 +280,8 @@ WaveformAnalysisService::WaveformAnalysisService(QObject* parent)
         if (!result.cancelled) {
             if (result.error.isEmpty()) {
                 emit waveformReady(result.path, result.peaks);
+                emit featuresReady(result.path, result.tagBpm, result.tagKey,
+                                   result.bpm, result.key);
             } else {
                 emit analysisFailed(result.path, result.error);
             }

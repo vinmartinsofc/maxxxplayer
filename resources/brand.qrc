@@ -1,0 +1,5 @@
+<RCC>
+    <qresource prefix="/brand">
+        <file alias="maxxxplayer.ico">maxxxplayer.ico</file>
+    </qresource>
+</RCC>

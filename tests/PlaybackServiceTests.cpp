@@ -47,6 +47,8 @@ class PlaybackServiceTests final : public QObject
 
 private slots:
     void loadsLocalTrackAndReportsDuration();
+    void emitsSeekabilityResetWhenSwitchingTracks();
+    void controlsVolumeAndMuteState();
 };
 
 void PlaybackServiceTests::loadsLocalTrackAndReportsDuration()
@@ -68,6 +70,52 @@ void PlaybackServiceTests::loadsLocalTrackAndReportsDuration()
     QCOMPARE(playback.source(), QUrl::fromLocalFile(path));
     QVERIFY2(errorSpy.isEmpty(), qPrintable(errorSpy.isEmpty() ? QString() : errorSpy.constFirst().constFirst().toString()));
     QVERIFY(durationSpy.constLast().constFirst().toLongLong() >= 1000);
+}
+
+void PlaybackServiceTests::emitsSeekabilityResetWhenSwitchingTracks()
+{
+    QTemporaryDir temporaryDirectory;
+    QVERIFY(temporaryDirectory.isValid());
+
+    const QString firstPath = temporaryDirectory.filePath("first.wav");
+    const QString secondPath = temporaryDirectory.filePath("second.wav");
+    QVERIFY(writeSilentWaveFile(firstPath));
+    QVERIFY(writeSilentWaveFile(secondPath));
+
+    PlaybackService playback;
+    QSignalSpy seekableSpy(&playback, &PlaybackService::seekableChanged);
+    QVERIFY(seekableSpy.isValid());
+
+    playback.playFile(firstPath);
+    QTRY_VERIFY_WITH_TIMEOUT(seekableSpy.contains({QVariant(true)}), 10000);
+
+    seekableSpy.clear();
+    playback.playFile(secondPath);
+    QVERIFY(!seekableSpy.isEmpty());
+    QCOMPARE(seekableSpy.constFirst().constFirst().toBool(), false);
+    QTRY_VERIFY_WITH_TIMEOUT(seekableSpy.contains({QVariant(true)}), 10000);
+}
+
+void PlaybackServiceTests::controlsVolumeAndMuteState()
+{
+    PlaybackService playback;
+    QSignalSpy volumeSpy(&playback, &PlaybackService::volumeChanged);
+    QSignalSpy muteSpy(&playback, &PlaybackService::mutedChanged);
+    QVERIFY(volumeSpy.isValid());
+    QVERIFY(muteSpy.isValid());
+
+    playback.setVolume(0.35f);
+    QCOMPARE(qRound(playback.volume() * 100.0f), 35);
+    QVERIFY(!volumeSpy.isEmpty());
+
+    playback.setMuted(true);
+    QVERIFY(playback.isMuted());
+    QCOMPARE(muteSpy.constLast().constFirst().toBool(), true);
+
+    playback.setVolume(0.5f);
+    QCOMPARE(qRound(playback.volume() * 100.0f), 50);
+    QVERIFY(!playback.isMuted());
+    QCOMPARE(muteSpy.constLast().constFirst().toBool(), false);
 }
 
 QTEST_GUILESS_MAIN(PlaybackServiceTests)

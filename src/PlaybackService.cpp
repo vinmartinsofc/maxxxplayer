@@ -20,9 +20,15 @@ PlaybackService::PlaybackService(QObject* parent)
     connect(m_player, &QMediaPlayer::durationChanged, this, &PlaybackService::durationChanged);
     connect(m_player, &QMediaPlayer::seekableChanged, this, &PlaybackService::seekableChanged);
     connect(m_player, &QMediaPlayer::metaDataChanged, this, &PlaybackService::metaDataChanged);
+    connect(m_audioOutput, &QAudioOutput::mutedChanged, this, &PlaybackService::mutedChanged);
+    connect(m_audioOutput, &QAudioOutput::volumeChanged, this, &PlaybackService::volumeChanged);
     connect(m_player, &QMediaPlayer::mediaStatusChanged, this, [this](QMediaPlayer::MediaStatus status) {
         if (status == QMediaPlayer::EndOfMedia) {
             emit endOfMedia();
+        }
+        if (status == QMediaPlayer::LoadedMedia || status == QMediaPlayer::BufferedMedia) {
+            emit seekableChanged(m_player->isSeekable());
+            emit mediaLoaded();
         }
     });
     connect(m_player, &QMediaPlayer::errorOccurred, this, [this](QMediaPlayer::Error, const QString& message) {
@@ -40,6 +46,16 @@ bool PlaybackService::isSeekable() const
     return m_player->isSeekable();
 }
 
+bool PlaybackService::isMuted() const
+{
+    return m_audioOutput->isMuted();
+}
+
+float PlaybackService::volume() const
+{
+    return m_audioOutput->volume();
+}
+
 QUrl PlaybackService::source() const
 {
     return m_player->source();
@@ -52,6 +68,7 @@ QMediaMetaData PlaybackService::metaData() const
 
 void PlaybackService::playFile(const QString& path)
 {
+    emit seekableChanged(false);
     m_player->setSource(QUrl::fromLocalFile(path));
     m_player->play();
 }
@@ -74,4 +91,18 @@ void PlaybackService::stop()
 void PlaybackService::setPosition(qint64 position)
 {
     m_player->setPosition(position);
+}
+
+void PlaybackService::setMuted(bool muted)
+{
+    m_audioOutput->setMuted(muted);
+}
+
+void PlaybackService::setVolume(float volume)
+{
+    const float boundedVolume = qBound(0.0f, volume, 1.0f);
+    m_audioOutput->setVolume(boundedVolume);
+    if (boundedVolume > 0.0f && m_audioOutput->isMuted()) {
+        m_audioOutput->setMuted(false);
+    }
 }

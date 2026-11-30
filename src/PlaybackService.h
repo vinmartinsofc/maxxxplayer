@@ -17,6 +17,8 @@ public:
 
     bool isPlaying() const;
     bool isSeekable() const;
+    bool isMuted() const;
+    float volume() const;
     QUrl source() const;
     QMediaMetaData metaData() const;
 
@@ -25,12 +27,17 @@ public:
     void pause();
     void stop();
     void setPosition(qint64 position);
+    void setMuted(bool muted);
+    void setVolume(float volume);
 
 signals:
     void playbackStateChanged(bool isPlaying);
     void positionChanged(qint64 position);
     void durationChanged(qint64 duration);
     void seekableChanged(bool seekable);
+    void mutedChanged(bool muted);
+    void volumeChanged(float volume);
+    void mediaLoaded();
     void metaDataChanged();
     void endOfMedia();
     void errorOccurred(const QString& message);

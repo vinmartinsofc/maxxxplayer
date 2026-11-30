@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <rect width="256" height="256" fill="#0A0B0D"/>
+  <text x="24" y="78" fill="#F4F5F7" font-family="Segoe UI, sans-serif"
+        font-size="64" font-weight="700" letter-spacing="-5">MX</text>
+  <path d="M24 128h37l13-27 17 61 19-44 12 10h34"
+        fill="none" stroke="#7DD3FC" stroke-linecap="round"
+        stroke-linejoin="round" stroke-width="6"/>
+  <text x="105" y="224" fill="#F4F5F7" font-family="Segoe UI, sans-serif"
+        font-size="43" font-weight="700" letter-spacing="-2">Player</text>
+</svg>
