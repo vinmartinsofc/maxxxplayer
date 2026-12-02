@@ -47,6 +47,7 @@ qt_add_executable(MaXXXPlayer
 target_link_libraries(MaXXXPlayer PRIVATE Qt6::Widgets Qt6::Concurrent Qt6::Multimedia)
 
 if(WIN32)
+    set_target_properties(MaXXXPlayer PROPERTIES WIN32_EXECUTABLE TRUE)
     enable_language(RC)
     target_sources(MaXXXPlayer PRIVATE resources/app.rc)
     target_link_libraries(MaXXXPlayer PRIVATE shell32 ole32)

@@ -4,7 +4,23 @@ MaXXXPlayer is a lightweight, Windows-first music player focused on fast startup
 
 ## Project status
 
-The project has drag-and-drop playlist ingestion, local playback, decoder-provided title/artist/cover, and asynchronous waveform peaks with caching and seeking. The panoramic monolith redesign is defined in `specs/005-visual-identity-monolith-ui/`; BPM/key analysis remains pending.
+MaXXXPlayer supports local playback, drag-and-drop playlists, decoder-provided metadata and artwork, embedded BPM/key tags, asynchronous BPM/key analysis, and cached waveform seeking.
+
+## Demo
+
+The demo clips use a neutral MaXXXPlayer cover tile in place of the source album artwork.
+
+**Playlist and playback controls**
+
+![Playlist and playback controls](docs/media/playlist-controls.gif)
+
+**Themes and appearance settings**
+
+![Themes and appearance settings](docs/media/appearance-settings.gif)
+
+## Download
+
+The Windows installer is generated locally and has not been published as a GitHub release yet. Once a release is available, download it from [GitHub Releases](https://github.com/vinmartinsofc/maxxxplayer/releases). To build the installer locally, see [Windows installer](#windows-installer).
 
 ## Requirements
 
@@ -26,6 +42,18 @@ cmake --build build-mingw
 ```
 
 The executable target is `MaXXXPlayer`. The commands above use the Qt/MinGW kit installed in this environment; update `$qt` and `$mingw` if your installation uses different paths. On Windows, each build deploys the required Qt DLLs, plugins, and MinGW runtime next to the executable, so it can be launched directly from Explorer.
+
+## Windows installer
+
+Install Inno Setup 6 and configure a CMake Release build with Qt 6. Run the packaging script from PowerShell:
+
+```powershell
+.\scripts\package-windows.ps1 -BuildDir build-mingw
+```
+
+The script stages only `MaXXXPlayer.exe` and its deployed Qt/compiler runtime dependencies, then creates `dist\MaXXXPlayer-Setup-<version>.exe`. The setup installs per-user under Local AppData, creates a Start Menu shortcut, offers an optional desktop shortcut, and includes an uninstaller.
+
+The installer is for 64-bit Windows and bundles the Qt, multimedia plugin, and MinGW runtime files. End users do not need C++, Visual Studio, MinGW, or a separate Qt installation; Inno Setup is only required on the machine that builds the installer.
 
 ## SDD
 

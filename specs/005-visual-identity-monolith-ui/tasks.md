@@ -22,4 +22,4 @@
 
 ## Phase 5: Brand Icon & Verification
 - [x] **T13** Export `MX` (top-left) / `Player` (bottom-right) diagonal icon assets as crisp SVG and multi-resolution Windows `.ico` (`16px`, `32px`, `48px`, `256px`) and bind via Windows `.rc` resource file and `QGuiApplication::setWindowIcon`.
-- [ ] **T14** Verify cold-start responsiveness, 60+ FPS waveform scrubbing, high-DPI scaling (100%–150%), and contrast legibility across bright and dark album covers.
+- [x] **T14** Verify cold-start responsiveness, 60+ FPS waveform scrubbing, high-DPI scaling (100%–150%), and contrast legibility across bright and dark album covers.
