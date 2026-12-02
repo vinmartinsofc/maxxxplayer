@@ -31,6 +31,8 @@
 #include <QRandomGenerator>
 #include <QSettings>
 #include <QShortcut>
+#include <QSplitter>
+#include <QSplitterHandle>
 #include <QUrl>
 #include <QVBoxLayout>
 #include <QWidget>
@@ -440,7 +442,7 @@ MainWindow::MainWindow(QWidget* parent)
 
     m_stage = new AmbientStageWidget(m_contentWidget);
     m_stage->setObjectName("ambientStage");
-    m_stage->setMinimumHeight(340);
+    m_stage->setMinimumHeight(320);
     m_stageLayout = new QVBoxLayout(m_stage);
     m_stageLayout->setContentsMargins(0, 0, 0, 16);
     m_stageLayout->setSpacing(0);
@@ -478,7 +480,8 @@ MainWindow::MainWindow(QWidget* parent)
 
     m_waveform = new WaveformWidget(m_stage);
     m_waveform->setObjectName("waveform");
-    m_waveform->setMinimumHeight(90);
+    m_waveform->setMinimumHeight(40);
+    m_waveform->setMaximumHeight(56);
     m_stageLayout->addWidget(m_waveform, 1);
 
     auto* timeline = new QHBoxLayout();
@@ -534,15 +537,10 @@ MainWindow::MainWindow(QWidget* parent)
     m_stageLayout->addSpacing(14);
     m_stageLayout->addLayout(transport);
     m_stageLayout->addSpacing(16);
-    contentLayout->addWidget(m_stage);
-
-    auto* divider = new QWidget(m_contentWidget);
-    divider->setObjectName("divider");
-    divider->setFixedHeight(1);
-    contentLayout->addWidget(divider);
 
     m_playlistArea = new QWidget(m_contentWidget);
     m_playlistArea->setObjectName("playlistArea");
+    m_playlistArea->setMinimumHeight(120);
     auto* playlistLayout = new QVBoxLayout(m_playlistArea);
     playlistLayout->setContentsMargins(0, 12, 0, 0);
     playlistLayout->setSpacing(6);
@@ -568,7 +566,21 @@ MainWindow::MainWindow(QWidget* parent)
     m_playlistWidget->setSelectionMode(QAbstractItemView::ExtendedSelection);
     m_playlistWidget->setMinimumHeight(80);
     playlistLayout->addWidget(m_playlistWidget, 1);
-    contentLayout->addWidget(m_playlistArea, 1);
+
+    auto* contentSplitter = new QSplitter(Qt::Vertical, m_contentWidget);
+    contentSplitter->setObjectName("contentSplitter");
+    contentSplitter->setChildrenCollapsible(false);
+    contentSplitter->setHandleWidth(8);
+    contentSplitter->addWidget(m_stage);
+    contentSplitter->addWidget(m_playlistArea);
+    contentSplitter->setStretchFactor(0, 3);
+    contentSplitter->setStretchFactor(1, 2);
+    contentSplitter->setSizes({350, 190});
+    if (QSplitterHandle* handle = contentSplitter->handle(1)) {
+        handle->setCursor(Qt::SplitVCursor);
+        handle->setToolTip("Drag to resize the playlist");
+    }
+    contentLayout->addWidget(contentSplitter, 1);
     root->addWidget(m_contentWidget, 1);
 
     m_miniPlayer = new QWidget(central);
@@ -652,6 +664,14 @@ MainWindow::MainWindow(QWidget* parent)
     muteShortcut->setContext(Qt::WindowShortcut);
     muteShortcut->setAutoRepeat(false);
     connect(muteShortcut, &QShortcut::activated, this, &MainWindow::toggleMute);
+    auto* previousTrackShortcut = new QShortcut(QKeySequence(Qt::Key_F1), this);
+    previousTrackShortcut->setContext(Qt::WindowShortcut);
+    previousTrackShortcut->setAutoRepeat(false);
+    connect(previousTrackShortcut, &QShortcut::activated, this, &MainWindow::playPrevious);
+    auto* nextTrackShortcut = new QShortcut(QKeySequence(Qt::Key_F2), this);
+    nextTrackShortcut->setContext(Qt::WindowShortcut);
+    nextTrackShortcut->setAutoRepeat(false);
+    connect(nextTrackShortcut, &QShortcut::activated, this, &MainWindow::playNext);
     auto* removeTracksShortcut = new QShortcut(QKeySequence(Qt::Key_Delete), m_playlistWidget);
     removeTracksShortcut->setContext(Qt::WidgetWithChildrenShortcut);
     connect(removeTracksShortcut, &QShortcut::activated, this, &MainWindow::removeSelectedTracks);
@@ -775,8 +795,12 @@ MainWindow::MainWindow(QWidget* parent)
             font-family: "@MONO_FONT@";
             font-size: 11px;
         }
-        QWidget#divider {
+        QSplitter::handle:vertical {
             background: @HAIRLINE@;
+            height: 8px;
+        }
+        QSplitter::handle:vertical:hover {
+            background: @ACCENT@;
         }
         QListWidget#playlist {
             color: @TEXT_PRIMARY@;

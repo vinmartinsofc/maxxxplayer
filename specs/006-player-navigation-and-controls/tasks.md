@@ -16,3 +16,8 @@
 - [x] **T09** Add a playlist visibility toggle that preserves playback and queue state.
 - [x] **T10** Add volume control and an `M` mute/unmute button with synchronized state.
 - [x] **T11** Clear stale loading status and compact metadata pills; strengthen waveform contrast in light mode.
+
+## Phase 4: Navigation and playlist sizing
+- [x] **T12** Add F2 next-track and F1 previous-track shortcuts using existing playback-mode navigation.
+- [x] **T13** Replace the fixed playlist divider with a draggable vertical splitter and test resizing.
+- [x] **T14** Constrain waveform height in both layouts and prevent overlap with cover artwork during playlist resizing.

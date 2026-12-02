@@ -11,6 +11,8 @@
 #include <QSettings>
 #include <QShortcut>
 #include <QSlider>
+#include <QSplitter>
+#include <QSplitterHandle>
 #include <QTemporaryDir>
 #include <QtTest>
 
@@ -20,8 +22,10 @@ class MainWindowTests final : public QObject
 
 private slots:
     void playlistCanBeHiddenAndRestored();
+    void playlistCanBeResizedByDraggingDivider();
     void playlistSupportsReorderingAndEditing();
     void playlistPersistenceActionsAreAvailable();
+    void functionKeysNavigateTracks();
     void themeAndBlurChoicesArePersisted();
     void muteButtonAndShortcutTogglePlaybackMute();
     void shuffleAndRepeatModesNavigateQueue();
@@ -45,6 +49,39 @@ void MainWindowTests::playlistCanBeHiddenAndRestored()
     QTest::mouseClick(toggleButton, Qt::LeftButton);
     QVERIFY(!playlistArea->isHidden());
     QCOMPARE(toggleButton->text(), QString("Hide playlist"));
+}
+
+void MainWindowTests::playlistCanBeResizedByDraggingDivider()
+{
+    MainWindow window;
+    window.show();
+    auto* splitter = window.findChild<QSplitter*>("contentSplitter");
+    QVERIFY(splitter);
+    QCOMPARE(splitter->orientation(), Qt::Vertical);
+    QVERIFY(!splitter->childrenCollapsible());
+
+    QTRY_VERIFY(splitter->height() > 0);
+    auto* stage = window.findChild<QWidget*>("ambientStage");
+    auto* waveform = window.findChild<QWidget*>("waveform");
+    auto* cover = window.findChild<QLabel*>("coverSlot");
+    QVERIFY(stage);
+    QVERIFY(waveform);
+    QVERIFY(cover);
+    QCOMPARE(waveform->maximumHeight(), 56);
+    QTRY_VERIFY(!waveform->geometry().intersects(cover->geometry()));
+
+    auto* handle = splitter->handle(1);
+    QVERIFY(handle);
+    const QList<int> initialSizes = splitter->sizes();
+    QVERIFY(initialSizes.size() == 2);
+
+    const QPoint start = handle->rect().center();
+    QTest::mousePress(handle, Qt::LeftButton, Qt::NoModifier, start);
+    QTest::mouseMove(handle, start - QPoint(0, 40), 100);
+    QTest::mouseRelease(handle, Qt::LeftButton, Qt::NoModifier, start - QPoint(0, 40));
+
+    QTRY_VERIFY(splitter->sizes().at(1) > initialSizes.at(1));
+    QVERIFY(!waveform->geometry().intersects(cover->geometry()));
 }
 
 void MainWindowTests::playlistSupportsReorderingAndEditing()
@@ -87,6 +124,32 @@ void MainWindowTests::playlistSupportsReorderingAndEditing()
         }
     }
     QFAIL("Playlist count label was not updated");
+}
+
+void MainWindowTests::functionKeysNavigateTracks()
+{
+    QSettings settings;
+    settings.remove("playback");
+
+    MainWindow window;
+    window.show();
+    window.activateWindow();
+    QVERIFY(QTest::qWaitForWindowActive(&window));
+    auto* playlist = window.findChild<QListWidget*>("playlist");
+    QVERIFY(playlist);
+    for (int row = 0; row < 2; ++row) {
+        const QString path = QString("C:/music/function-key-%1.mp3").arg(row);
+        auto* item = new QListWidgetItem(QString("Track %1").arg(row), playlist);
+        item->setData(Qt::UserRole, path);
+        item->setData(Qt::UserRole + 1,
+                      QDir::cleanPath(QFileInfo(path).absoluteFilePath()).toCaseFolded());
+    }
+    playlist->setCurrentRow(0);
+
+    QTest::keyClick(&window, Qt::Key_F2);
+    QCOMPARE(playlist->currentRow(), 1);
+    QTest::keyClick(&window, Qt::Key_F1);
+    QCOMPARE(playlist->currentRow(), 0);
 }
 
 void MainWindowTests::playlistPersistenceActionsAreAvailable()
@@ -256,6 +319,8 @@ void MainWindowTests::minimizeTransitionsThroughVerticalMiniPlayer()
     QVERIFY(content->isHidden());
     QVERIFY(window.width() < 500);
     QVERIFY(waveform->isVisible());
+    QCOMPARE(waveform->maximumHeight(), 56);
+    QVERIFY(waveform->height() <= 56);
     QCOMPARE(waveform->parentWidget(), miniPlayer);
 
     QTest::mouseClick(restoreButton, Qt::LeftButton);

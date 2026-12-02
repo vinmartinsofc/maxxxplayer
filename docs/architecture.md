@@ -9,7 +9,7 @@
 
 ## Planned components
 
-- **UI:** Main window, playlist, transport controls, artwork presentation, and waveform widget.
+- **UI:** Main window, playlist, transport controls, artwork presentation, and waveform widget. A vertical splitter lets the user resize the now-playing area and playlist.
 - **Windows taskbar:** Use the native taskbar thumbnail toolbar for Previous, Play/Pause, and Next; keep COM usage scoped to the UI window and retain Qt Multimedia as the playback owner.
 - **Playback service:** Implemented with Qt Multimedia behind `PlaybackService`; exposes play, pause, seek, duration, position, metadata, and errors.
 - **Library/playlist:** Accept dropped files and folders, discover supported audio files, populate the queue asynchronously, allow rows to be reordered/removed/cleared, and save or restore ordered queues as UTF-8 M3U8 files.

@@ -15,6 +15,9 @@ Make MaXXXPlayer usable as a standalone desktop music player without relying on 
 - Provide persistent light/dark themes and a playlist show/hide control.
 - Reduce the initial window footprint while keeping native edge resizing, Aero Snap, and taskbar controls.
 - The Space key toggles playback for the current/selected track.
+- F2 advances to the next track and F1 returns to the previous track, using the existing shuffle and repeat navigation behavior.
+- The divider between the now-playing area and playlist can be dragged vertically to resize both areas and show more playlist rows.
+- The waveform is a compact progress overview in both player layouts; resizing the playlist must not let it overlap the cover artwork.
 - Playback status leaves its loading state when media becomes ready or playback starts.
 - Provide a volume slider and an `M` mute/unmute button; use clear contrast in both themes and compact metadata pills.
 
@@ -30,6 +33,9 @@ Make MaXXXPlayer usable as a standalone desktop music player without relying on 
 8. Track loading status does not remain visible after media is ready.
 9. Metadata pills remain compact in the Now-Playing row and waveform colors are legible in light mode.
 10. The window opens at a compact size and can be resized from its edges and corners.
+11. F2 and F1 navigate to the next and previous tracks respectively, including the configured shuffle/repeat behavior.
+12. Dragging the divider resizes the now-playing area and playlist without hiding or changing queued tracks.
+13. The waveform stays compact in the main and mini players and remains below the cover artwork when the playlist is expanded.
 
 ## Constraints
 
