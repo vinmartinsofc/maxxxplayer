@@ -169,6 +169,15 @@ QString trackPathIdentity(const QString& path)
 }
 
 #ifdef _WIN32
+QColor taskbarIconColor()
+{
+    QSettings settings(
+        "HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize",
+        QSettings::NativeFormat);
+    const bool lightTaskbar = settings.value("SystemUsesLightTheme", 1).toInt() != 0;
+    return lightTaskbar ? QColor(0x2F, 0x33, 0x38) : QColor(Qt::white);
+}
+
 HICON makeNativeIcon(const QIcon& icon)
 {
     const QImage image = icon.pixmap(32, 32).toImage().convertToFormat(QImage::Format_ARGB32);
@@ -1426,6 +1435,9 @@ bool MainWindow::nativeEvent(const QByteArray& eventType, void* message, qintptr
         if (msg->message == taskbarButtonCreated) {
             initializeTaskbarButtons();
         }
+        if (msg->message == WM_SETTINGCHANGE || msg->message == WM_THEMECHANGED) {
+            updateTaskbarButtons();
+        }
         if (msg->message == WM_COMMAND && HIWORD(msg->wParam) == THBN_CLICKED) {
             switch (LOWORD(msg->wParam)) {
             case 1:
@@ -1525,12 +1537,12 @@ void MainWindow::initializeTaskbarButtons()
 
     THUMBBUTTON buttons[3]{};
     setThumbnailButton(buttons[0], 1, L"Previous", makeTransportIcon(
-        TransportIcon::Previous, Qt::white), true);
+        TransportIcon::Previous, taskbarIconColor()), true);
     setThumbnailButton(buttons[1], 2, L"Play or pause", makeTransportIcon(
-        m_playback->isPlaying() ? TransportIcon::Pause : TransportIcon::Play, Qt::white),
+        m_playback->isPlaying() ? TransportIcon::Pause : TransportIcon::Play, taskbarIconColor()),
         m_playlistWidget->count() > 0);
     setThumbnailButton(buttons[2], 3, L"Next", makeTransportIcon(
-        TransportIcon::Next, Qt::white), true);
+        TransportIcon::Next, taskbarIconColor()), true);
     const HRESULT addResult = taskbar->ThumbBarAddButtons(
         reinterpret_cast<HWND>(winId()), 3, buttons);
     for (THUMBBUTTON& button : buttons) {
@@ -1558,13 +1570,13 @@ void MainWindow::updateTaskbarButtons()
     THUMBBUTTON buttons[3]{};
     const bool hasTracks = m_playlistWidget->count() > 0;
     setThumbnailButton(buttons[0], 1, L"Previous", makeTransportIcon(
-        TransportIcon::Previous, Qt::white), hasTracks);
+        TransportIcon::Previous, taskbarIconColor()), hasTracks);
     setThumbnailButton(buttons[1], 2, m_playback->isPlaying() ? L"Pause" : L"Play",
         makeTransportIcon(m_playback->isPlaying() ? TransportIcon::Pause : TransportIcon::Play,
-                          Qt::white),
+                          taskbarIconColor()),
         hasTracks);
     setThumbnailButton(buttons[2], 3, L"Next", makeTransportIcon(
-        TransportIcon::Next, Qt::white), hasTracks);
+        TransportIcon::Next, taskbarIconColor()), hasTracks);
     const HRESULT result = static_cast<ITaskbarList3*>(m_taskbarList)->ThumbBarUpdateButtons(
         reinterpret_cast<HWND>(winId()), 3, buttons);
     for (THUMBBUTTON& button : buttons) {
