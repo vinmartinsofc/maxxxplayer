@@ -1,10 +1,76 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
-  <rect width="256" height="256" fill="#0A0B0D"/>
-  <text x="24" y="78" fill="#F4F5F7" font-family="Segoe UI, sans-serif"
-        font-size="64" font-weight="700" letter-spacing="-5">MX</text>
-  <path d="M24 128h37l13-27 17 61 19-44 12 10h34"
-        fill="none" stroke="#7DD3FC" stroke-linecap="round"
-        stroke-linejoin="round" stroke-width="6"/>
-  <text x="105" y="224" fill="#F4F5F7" font-family="Segoe UI, sans-serif"
-        font-size="43" font-weight="700" letter-spacing="-2">Player</text>
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <radialGradient id="bgGradPlayer" cx="50%" cy="45%" r="60%">
+      <stop offset="0%" stop-color="#0e455c"/>
+      <stop offset="55%" stop-color="#07212e"/>
+      <stop offset="100%" stop-color="#040d14"/>
+    </radialGradient>
+    <linearGradient id="borderGradPlayer" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#4fd8ff"/>
+      <stop offset="50%" stop-color="#1982b8"/>
+      <stop offset="100%" stop-color="#38b6ff"/>
+    </linearGradient>
+    <linearGradient id="metalChrome" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="32%" stop-color="#c9e2f0"/>
+      <stop offset="50%" stop-color="#3a5d73"/>
+      <stop offset="53%" stop-color="#84b8d6"/>
+      <stop offset="85%" stop-color="#e3f4fc"/>
+      <stop offset="100%" stop-color="#9cc6de"/>
+    </linearGradient>
+    <linearGradient id="cyanEdge" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#7ef2ff"/>
+      <stop offset="50%" stop-color="#00b4e6"/>
+      <stop offset="100%" stop-color="#5ce1ff"/>
+    </linearGradient>
+    <linearGradient id="badgeGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#0a3954"/>
+      <stop offset="100%" stop-color="#041926"/>
+    </linearGradient>
+    <filter id="cyanGlow" x="-25%" y="-25%" width="150%" height="150%">
+      <feGaussianBlur stdDeviation="10" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <filter id="dropShadow" x="-15%" y="-15%" width="130%" height="135%">
+      <feDropShadow dx="0" dy="16" stdDeviation="14" flood-color="#000a12" flood-opacity="0.85"/>
+    </filter>
+  </defs>
+
+  <!-- Rounded Squircle Base -->
+  <rect x="28" y="28" width="968" height="968" rx="215" ry="215" fill="url(#bgGradPlayer)" stroke="url(#borderGradPlayer)" stroke-width="14"/>
+
+  <!-- Subtle Radial Ambient Glow -->
+  <ellipse cx="512" cy="440" rx="340" ry="240" fill="#00bfff" opacity="0.16" filter="url(#cyanGlow)"/>
+
+  <!-- Cyan Pulse Waveform Behind Letters -->
+  <g filter="url(#cyanGlow)" stroke="#5ce8ff" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <path d="M 42 520 L 92 520 L 122 395 L 154 625 L 184 475 L 210 520 L 250 520"/>
+    <path d="M 520 520 L 552 520 L 574 445 L 598 595 L 620 520 L 650 520"/>
+    <path d="M 790 520 L 826 520 L 856 390 L 888 630 L 918 475 L 946 520 L 982 520"/>
+  </g>
+
+  <!-- Clean Metallic "Mx" (No Geometric Artifacts) -->
+  <g filter="url(#dropShadow)">
+    <!-- 3D Extrusion Depth -->
+    <g transform="translate(0, 18)" fill="#063952" stroke="#0088b8" stroke-width="4" stroke-linejoin="round">
+      <path d="M 165 655 L 165 235 L 285 235 L 365 445 L 445 235 L 565 235 L 565 655 L 468 655 L 468 388 L 395 575 L 335 575 L 262 388 L 262 655 Z"/>
+      <path d="M 588 335 L 692 335 L 745 432 L 798 335 L 902 335 L 802 492 L 908 655 L 802 655 L 745 554 L 688 655 L 582 655 L 688 492 Z"/>
+    </g>
+    <!-- Main Chrome Face + Cyan Rim -->
+    <g fill="url(#metalChrome)" stroke="url(#cyanEdge)" stroke-width="7" stroke-linejoin="round">
+      <path d="M 165 655 L 165 235 L 285 235 L 365 445 L 445 235 L 565 235 L 565 655 L 468 655 L 468 388 L 395 575 L 335 575 L 262 388 L 262 655 Z"/>
+      <path d="M 588 335 L 692 335 L 745 432 L 798 335 L 902 335 L 802 492 L 908 655 L 802 655 L 745 554 L 688 655 L 582 655 L 688 492 Z"/>
+    </g>
+  </g>
+
+  <!-- Bottom Pill Badge: PLAYER -->
+  <g filter="url(#dropShadow)">
+    <rect x="212" y="728" width="600" height="126" rx="28" ry="28" fill="url(#badgeGrad)" stroke="url(#cyanEdge)" stroke-width="7"/>
+    <rect x="223" y="739" width="578" height="104" rx="20" ry="20" fill="none" stroke="#8cf3ff" stroke-width="2" opacity="0.45"/>
+    <text x="512" y="814" text-anchor="middle" font-family="'Segoe UI', 'Arial Black', Arial, sans-serif" font-weight="800" font-size="64" letter-spacing="18" fill="#ffffff">PLAYER</text>
+  </g>
 </svg>
