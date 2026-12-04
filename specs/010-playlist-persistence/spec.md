@@ -14,6 +14,7 @@ Save and reopen the current queue as a portable UTF-8 M3U8 playlist.
 - Skip missing and unsupported files and report how many entries were skipped.
 - Opening a playlist replaces the current queue, uses the existing asynchronous file scan, and starts the first playable entry.
 - Provide Open/Save actions in the Options and playlist context menus, with `Ctrl+Shift+O` and `Ctrl+S` shortcuts.
+- This feature only persists playlists when the user explicitly saves an M3U8 file; automatic playback-session restoration is specified separately.
 
 ## Acceptance criteria
 
@@ -27,4 +28,4 @@ Save and reopen the current queue as a portable UTF-8 M3U8 playlist.
 
 - Extended M3U metadata (`#EXTINF`) writing.
 - Network streams and remote URLs.
-- Automatically saving the queue on exit.
+- Automatically exporting the queue to an M3U8 file on exit; local playback-session state is handled separately.

@@ -8,12 +8,14 @@
 #include <QDragEnterEvent>
 #include <QAction>
 #include <QActionGroup>
+#include <QCloseEvent>
 #include <QDebug>
 #include <QDir>
 #include <QDesktopServices>
 #include <QDropEvent>
 #include <QFileDialog>
 #include <QFileInfo>
+#include <QHash>
 #include <QFont>
 #include <QFrame>
 #include <QHBoxLayout>
@@ -25,6 +27,7 @@
 #include <QMimeData>
 #include <QMetaType>
 #include <QMenu>
+#include <QMessageBox>
 #include <QPainter>
 #include <QPainterPath>
 #include <QPushButton>
@@ -33,6 +36,7 @@
 #include <QShortcut>
 #include <QSplitter>
 #include <QSplitterHandle>
+#include <QTimer>
 #include <QUrl>
 #include <QVBoxLayout>
 #include <QWidget>
@@ -274,6 +278,7 @@ MainWindow::MainWindow(QWidget* parent)
     , m_waveformAnalysis(new WaveformAnalysisService(this))
     , m_artworkBlur(new ArtworkBlurService(this))
     , m_scanWatcher(new QFutureWatcher<QStringList>(this))
+    , m_sessionSearchWatcher(new QFutureWatcher<QStringList>(this))
 {
     const QSettings settings;
     m_lightTheme = settings.value("appearance/theme", "dark").toString() == "light";
@@ -313,6 +318,14 @@ MainWindow::MainWindow(QWidget* parent)
             }
             m_loadingPlaylist = false;
             m_pendingPlaylistSkippedCount = 0;
+        } else if (m_restoringSession) {
+            playlistLoadSummary = QString("Restored %1 track(s)").arg(m_playlistWidget->count());
+            if (m_sessionSkippedCount > 0) {
+                playlistLoadSummary += QString("; skipped %1 unavailable")
+                    .arg(m_sessionSkippedCount);
+            }
+            m_restoringSession = false;
+            m_sessionSkippedCount = 0;
         } else if (addedCount > 0) {
             m_playlistStatusLabel->setText(QString("Added %1 track(s)").arg(addedCount));
         } else if (m_playlistWidget->count() == 0) {
@@ -334,6 +347,9 @@ MainWindow::MainWindow(QWidget* parent)
                 }
             }
         }
+        if (startedTrack && m_sessionRestorePending && !m_sessionRestoreWasPlaying) {
+            m_playback->pause();
+        }
         if (!startedTrack && m_autoplayFirstTrack && m_playlistWidget->count() > 0) {
             startTrack(0);
         }
@@ -342,6 +358,29 @@ MainWindow::MainWindow(QWidget* parent)
             m_playlistStatusLabel->setText(playlistLoadSummary);
         }
     });
+    connect(m_sessionSearchWatcher, &QFutureWatcher<QStringList>::finished, this, [this] {
+        if (m_ignoreSessionSearchResult) {
+            m_ignoreSessionSearchResult = false;
+            return;
+        }
+        QHash<QString, QStringList> matchesByName;
+        for (const QString& path : m_sessionSearchWatcher->result()) {
+            matchesByName[QFileInfo(path).fileName().toCaseFolded()].append(path);
+        }
+
+        QStringList resolvedPaths = m_sessionTrackPaths;
+        for (QString& path : resolvedPaths) {
+            const QFileInfo originalFile(path);
+            if (originalFile.exists() && originalFile.isFile()) {
+                continue;
+            }
+            QStringList& matches = matchesByName[originalFile.fileName().toCaseFolded()];
+            if (!matches.isEmpty()) {
+                path = matches.takeFirst();
+            }
+        }
+        restoreSessionTracks(resolvedPaths);
+    });
     connect(m_playback, &PlaybackService::playbackStateChanged, this, &MainWindow::updatePlayButton);
     connect(m_playback, &PlaybackService::playbackStateChanged, this, [this](bool isPlaying) {
         if (isPlaying && m_playlistStatusLabel->text() == "Loading track...") {
@@ -349,6 +388,16 @@ MainWindow::MainWindow(QWidget* parent)
         }
     });
     connect(m_playback, &PlaybackService::mediaLoaded, this, [this] {
+        if (m_sessionRestorePending
+            && sameLocalPath(m_sessionRestorePath, m_playback->source().toLocalFile())) {
+            m_playback->setPosition(m_sessionRestorePosition);
+            if (m_sessionRestoreWasPlaying) {
+                m_playback->play();
+            } else {
+                m_playback->pause();
+            }
+            m_sessionRestorePending = false;
+        }
         if (m_playlistStatusLabel->text() == "Loading track...") {
             m_playlistStatusLabel->setText("Ready");
         }
@@ -952,6 +1001,7 @@ MainWindow::MainWindow(QWidget* parent)
     applyTheme();
     updatePlaybackModeControls();
     updateTransportControls();
+    QTimer::singleShot(0, this, &MainWindow::beginSessionRestore);
 }
 
 MainWindow::~MainWindow()
@@ -964,6 +1014,139 @@ MainWindow::~MainWindow()
         CoUninitialize();
     }
 #endif
+}
+
+void MainWindow::beginSessionRestore()
+{
+    const QSettings settings;
+    m_sessionTrackPaths = settings.value("session/trackPaths").toStringList();
+    if (m_sessionTrackPaths.isEmpty()) {
+        return;
+    }
+
+    m_ignoreSessionSearchResult = false;
+    m_restoringSession = true;
+    m_sessionCurrentTrackIndex = settings.value("session/currentTrackIndex", -1).toInt();
+    m_sessionRestorePosition = qMax<qint64>(0, settings.value("session/position", 0).toLongLong());
+    m_sessionRestoreWasPlaying = settings.value("session/wasPlaying", false).toBool();
+
+    const bool hasMissingTracks = std::any_of(
+        m_sessionTrackPaths.cbegin(), m_sessionTrackPaths.cend(), [](const QString& path) {
+            const QFileInfo fileInfo(path);
+            return !fileInfo.exists() || !fileInfo.isFile();
+        });
+    if (hasMissingTracks) {
+        const QMessageBox::StandardButton answer = QMessageBox::question(
+            this,
+            "Find missing tracks",
+            "Some tracks from your previous session are missing. Search another folder?",
+            QMessageBox::Yes | QMessageBox::No,
+            QMessageBox::No);
+        if (answer == QMessageBox::Yes) {
+            const QString directory = QFileDialog::getExistingDirectory(
+                this,
+                "Search for missing tracks",
+                settings.value("library/lastDirectory", QDir::homePath()).toString());
+            if (!directory.isEmpty()) {
+                m_playlistStatusLabel->setText("Searching for missing tracks...");
+                m_sessionSearchWatcher->setFuture(QtConcurrent::run([directory] {
+                    return AudioFileScanner::scan({directory});
+                }));
+                return;
+            }
+        }
+    }
+
+    restoreSessionTracks(m_sessionTrackPaths);
+}
+
+void MainWindow::restoreSessionTracks(const QStringList& paths)
+{
+    QStringList availablePaths;
+    availablePaths.reserve(paths.size());
+    m_sessionSkippedCount = 0;
+    for (const QString& path : paths) {
+        const QFileInfo fileInfo(path);
+        if (!fileInfo.exists() || !fileInfo.isFile()
+            || !AudioFileScanner::supportsAudioExtension(path)) {
+            ++m_sessionSkippedCount;
+            continue;
+        }
+        availablePaths.append(fileInfo.absoluteFilePath());
+    }
+
+    m_pendingAutoplayPath.clear();
+    m_sessionRestorePending = false;
+    if (m_sessionCurrentTrackIndex >= 0 && m_sessionCurrentTrackIndex < paths.size()) {
+        const QString candidate = paths.at(m_sessionCurrentTrackIndex);
+        const QFileInfo fileInfo(candidate);
+        if (fileInfo.exists() && fileInfo.isFile()
+            && AudioFileScanner::supportsAudioExtension(candidate)) {
+            m_sessionRestorePath = fileInfo.absoluteFilePath();
+            m_pendingAutoplayPath = m_sessionRestorePath;
+            m_sessionRestorePending = true;
+        }
+    }
+
+    m_restoringSession = true;
+    if (availablePaths.isEmpty()) {
+        m_playlistStatusLabel->setText(
+            QString("Restored 0 tracks; skipped %1 unavailable").arg(m_sessionSkippedCount));
+        m_restoringSession = false;
+        m_sessionSkippedCount = 0;
+        return;
+    }
+    enqueuePaths(availablePaths);
+}
+
+void MainWindow::saveSession()
+{
+    if (m_restoringSession && !m_sessionTrackPaths.isEmpty()) {
+        return;
+    }
+
+    QStringList paths;
+    int currentTrackIndex = -1;
+    const int selectedRow = m_playlistWidget->currentRow();
+    const QString activePath = m_playback->source().toLocalFile();
+    const bool restoringActiveTrack = m_sessionRestorePending
+        && sameLocalPath(activePath, m_sessionRestorePath);
+    for (int row = 0; row < m_playlistWidget->count(); ++row) {
+        const QString path = m_playlistWidget->item(row)->data(Qt::UserRole).toString();
+        if (path.isEmpty()) {
+            continue;
+        }
+        if (row == selectedRow) {
+            currentTrackIndex = paths.size();
+        }
+        if (!activePath.isEmpty() && sameLocalPath(activePath, path)) {
+            currentTrackIndex = paths.size();
+        }
+        paths.append(QFileInfo(path).absoluteFilePath());
+    }
+
+    QSettings settings;
+    if (paths.isEmpty()) {
+        settings.remove("session");
+    } else {
+        settings.setValue("session/trackPaths", paths);
+        settings.setValue("session/currentTrackIndex", currentTrackIndex);
+        settings.setValue(
+            "session/position",
+            restoringActiveTrack ? m_sessionRestorePosition
+                                 : activePath.isEmpty() ? 0 : m_playback->position());
+        settings.setValue(
+            "session/wasPlaying",
+            restoringActiveTrack ? m_sessionRestoreWasPlaying
+                                 : !activePath.isEmpty() && m_playback->isPlaying());
+    }
+    settings.sync();
+}
+
+void MainWindow::closeEvent(QCloseEvent* event)
+{
+    saveSession();
+    QMainWindow::closeEvent(event);
 }
 
 void MainWindow::openMusicFiles()
@@ -1211,9 +1394,17 @@ void MainWindow::removeSelectedTracks()
 
 void MainWindow::clearPlaylist()
 {
+    if (m_sessionSearchWatcher->isRunning()) {
+        m_ignoreSessionSearchResult = true;
+        m_sessionSearchWatcher->cancel();
+    }
     m_pendingScans.clear();
     m_pendingAutoplayPath.clear();
     m_pendingPlaylistSkippedCount = 0;
+    m_sessionTrackPaths.clear();
+    m_sessionSkippedCount = 0;
+    m_restoringSession = false;
+    m_sessionRestorePending = false;
     m_loadingPlaylist = false;
     m_autoplayFirstTrack = false;
     m_shuffleHistory.clear();

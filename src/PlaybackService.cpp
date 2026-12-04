@@ -56,6 +56,11 @@ float PlaybackService::volume() const
     return m_audioOutput->volume();
 }
 
+qint64 PlaybackService::position() const
+{
+    return m_player->position();
+}
+
 QUrl PlaybackService::source() const
 {
     return m_player->source();

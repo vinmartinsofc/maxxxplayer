@@ -13,6 +13,7 @@
 - **Windows taskbar:** Use the native taskbar thumbnail toolbar for Previous, Play/Pause, and Next; keep COM usage scoped to the UI window and retain Qt Multimedia as the playback owner.
 - **Playback service:** Implemented with Qt Multimedia behind `PlaybackService`; exposes play, pause, seek, duration, position, metadata, and errors.
 - **Library/playlist:** Accept dropped files and folders, discover supported audio files, populate the queue asynchronously, allow rows to be reordered/removed/cleared, and save or restore ordered queues as UTF-8 M3U8 files.
+- **Playback session:** Persist the current ordered queue, selected track, playback position, and playing/paused state in local application settings. Restore after the window is usable; optionally search a chosen folder asynchronously for missing tracks by filename.
 - **Metadata/artwork:** Use decoder-provided title, artist, and embedded cover art. A worker-side reader extracts BPM/key from MP3 ID3v2, FLAC Vorbis comments, Ogg Vorbis, and Opus; other containers continue to use estimates.
 - **Analysis:** Waveform peak generation, autocorrelation-based BPM estimation, and FFT chroma key estimation run during asynchronous Qt Multimedia decoding.
 - **Cache:** Persist waveform peaks, tagged BPM/key, and optional BPM/key estimates keyed by file path, size, and modification time; results are invalidated when the source fingerprint changes.

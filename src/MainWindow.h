@@ -18,6 +18,7 @@
 class QDragEnterEvent;
 class QDropEvent;
 class QEvent;
+class QCloseEvent;
 class QAction;
 class QLabel;
 class QListWidget;
@@ -43,12 +44,16 @@ protected:
     void dropEvent(QDropEvent* event) override;
     bool nativeEvent(const QByteArray& eventType, void* message, qintptr* result) override;
     void changeEvent(QEvent* event) override;
+    void closeEvent(QCloseEvent* event) override;
 
 private:
     Q_INVOKABLE void removeSelectedTracks();
     Q_INVOKABLE void clearPlaylist();
     Q_INVOKABLE bool isTrackQueued(const QString& path) const;
     void resetNowPlaying();
+    void beginSessionRestore();
+    void restoreSessionTracks(const QStringList& paths);
+    void saveSession();
     void openPlaylist();
     void savePlaylist();
     void enqueuePaths(const QStringList& paths);
@@ -135,15 +140,21 @@ private:
     WaveformAnalysisService* m_waveformAnalysis;
     ArtworkBlurService* m_artworkBlur;
     QFutureWatcher<QStringList>* m_scanWatcher;
+    QFutureWatcher<QStringList>* m_sessionSearchWatcher;
     QQueue<QStringList> m_pendingScans;
     QSet<QString> m_seenTrackPaths;
     QString m_artworkSourcePath;
     QString m_styleSheetTemplate;
     QString m_pendingAutoplayPath;
+    QString m_sessionRestorePath;
+    QStringList m_sessionTrackPaths;
     QStringList m_shuffleHistory;
     QRect m_fullPlayerGeometry;
     int m_pendingPlaylistSkippedCount = 0;
+    int m_sessionCurrentTrackIndex = -1;
+    int m_sessionSkippedCount = 0;
     int m_shuffleHistoryIndex = -1;
+    qint64 m_sessionRestorePosition = 0;
     QImage m_currentArtwork;
     QColor m_canvasColor;
     QColor m_primaryTextColor;
@@ -156,6 +167,10 @@ private:
     bool m_restoreShuffleHistory = false;
     bool m_miniPlayerMode = false;
     bool m_restoreMaximized = false;
+    bool m_restoringSession = false;
+    bool m_ignoreSessionSearchResult = false;
+    bool m_sessionRestorePending = false;
+    bool m_sessionRestoreWasPlaying = false;
     RepeatMode m_repeatMode = RepeatMode::Off;
     int m_blurLevel = 2;
 #ifdef _WIN32

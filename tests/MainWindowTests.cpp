@@ -3,7 +3,9 @@
 #include <QAction>
 #include <QApplication>
 #include <QAbstractItemView>
+#include <QDataStream>
 #include <QDir>
+#include <QFile>
 #include <QFileInfo>
 #include <QLabel>
 #include <QListWidget>
@@ -30,7 +32,43 @@ private slots:
     void muteButtonAndShortcutTogglePlaybackMute();
     void shuffleAndRepeatModesNavigateQueue();
     void minimizeTransitionsThroughVerticalMiniPlayer();
+    void sessionStateIsSavedWhenWindowCloses();
+    void sessionRestoresTrackAndPausedPosition();
+    void sessionRestoresPlayingState();
 };
+
+namespace
+{
+bool writeSilentWaveFile(const QString& path)
+{
+    constexpr quint32 sampleRate = 44100;
+    constexpr quint32 durationSeconds = 5;
+    constexpr quint32 dataSize = sampleRate * durationSeconds * sizeof(qint16);
+
+    QByteArray header;
+    QDataStream stream(&header, QIODevice::WriteOnly);
+    stream.setByteOrder(QDataStream::LittleEndian);
+    stream.writeRawData("RIFF", 4);
+    stream << quint32(36 + dataSize);
+    stream.writeRawData("WAVEfmt ", 8);
+    stream << quint32(16);
+    stream << quint16(1);
+    stream << quint16(1);
+    stream << sampleRate;
+    stream << quint32(sampleRate * sizeof(qint16));
+    stream << quint16(sizeof(qint16));
+    stream << quint16(16);
+    stream.writeRawData("data", 4);
+    stream << dataSize;
+
+    QFile file(path);
+    if (!file.open(QIODevice::WriteOnly) || file.write(header) != header.size()) {
+        return false;
+    }
+    const QByteArray samples(static_cast<qsizetype>(dataSize), '\0');
+    return file.write(samples) == samples.size();
+}
+}
 
 void MainWindowTests::playlistCanBeHiddenAndRestored()
 {
@@ -334,6 +372,88 @@ void MainWindowTests::minimizeTransitionsThroughVerticalMiniPlayer()
     QTRY_VERIFY(window.isMinimized());
     QVERIFY(content->isVisible());
     window.showNormal();
+}
+
+void MainWindowTests::sessionStateIsSavedWhenWindowCloses()
+{
+    QSettings settings;
+    settings.remove("session");
+
+    MainWindow window;
+    auto* playlist = window.findChild<QListWidget*>("playlist");
+    QVERIFY(playlist);
+    const QStringList paths = {"C:/music/session-one.mp3", "C:/music/session-two.mp3"};
+    for (const QString& path : paths) {
+        auto* item = new QListWidgetItem(QFileInfo(path).fileName(), playlist);
+        item->setData(Qt::UserRole, path);
+    }
+    playlist->setCurrentRow(1);
+
+    QVERIFY(window.close());
+    QCOMPARE(settings.value("session/trackPaths").toStringList(), paths);
+    QCOMPARE(settings.value("session/currentTrackIndex").toInt(), 1);
+    QCOMPARE(settings.value("session/position").toLongLong(), qint64(0));
+    QCOMPARE(settings.value("session/wasPlaying").toBool(), false);
+    settings.remove("session");
+}
+
+void MainWindowTests::sessionRestoresTrackAndPausedPosition()
+{
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    const QString firstPath = directory.filePath("first.wav");
+    const QString secondPath = directory.filePath("second.wav");
+    QVERIFY(writeSilentWaveFile(firstPath));
+    QVERIFY(writeSilentWaveFile(secondPath));
+
+    QSettings settings;
+    settings.remove("session");
+    settings.setValue("session/trackPaths", QStringList{firstPath, secondPath});
+    settings.setValue("session/currentTrackIndex", 1);
+    settings.setValue("session/position", 1300);
+    settings.setValue("session/wasPlaying", false);
+
+    MainWindow window;
+    window.show();
+    auto* playlist = window.findChild<QListWidget*>("playlist");
+    auto* playback = window.findChild<PlaybackService*>();
+    QVERIFY(playlist);
+    QVERIFY(playback);
+    QTRY_COMPARE_WITH_TIMEOUT(playlist->count(), 2, 10000);
+    QTRY_COMPARE_WITH_TIMEOUT(playlist->currentRow(), 1, 10000);
+    QTRY_COMPARE_WITH_TIMEOUT(playback->source().toLocalFile(), secondPath, 10000);
+    QTRY_VERIFY_WITH_TIMEOUT(!playback->isPlaying() && playback->position() >= 1300, 10000);
+
+    window.close();
+    QVERIFY(settings.value("session/position").toLongLong() >= 1300);
+    QCOMPARE(settings.value("session/wasPlaying").toBool(), false);
+    settings.remove("session");
+}
+
+void MainWindowTests::sessionRestoresPlayingState()
+{
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    const QString path = directory.filePath("playing.wav");
+    QVERIFY(writeSilentWaveFile(path));
+
+    QSettings settings;
+    settings.remove("session");
+    settings.setValue("session/trackPaths", QStringList{path});
+    settings.setValue("session/currentTrackIndex", 0);
+    settings.setValue("session/position", 1000);
+    settings.setValue("session/wasPlaying", true);
+
+    MainWindow window;
+    window.show();
+    auto* playback = window.findChild<PlaybackService*>();
+    QVERIFY(playback);
+    QTRY_VERIFY_WITH_TIMEOUT(playback->isPlaying() && playback->position() >= 1000, 10000);
+
+    window.close();
+    QVERIFY(settings.value("session/position").toLongLong() >= 1000);
+    QCOMPARE(settings.value("session/wasPlaying").toBool(), true);
+    settings.remove("session");
 }
 
 int main(int argc, char* argv[])

@@ -19,6 +19,7 @@ public:
     bool isSeekable() const;
     bool isMuted() const;
     float volume() const;
+    qint64 position() const;
     QUrl source() const;
     QMediaMetaData metaData() const;
 
