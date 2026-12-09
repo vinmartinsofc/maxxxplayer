@@ -26,7 +26,7 @@ The Windows installer is generated locally and has not been published as a GitHu
 
 - CMake 3.24 or newer
 - C++20 compiler
-- Qt 6.5 or newer (Widgets)
+- Qt 6.5 or newer (Widgets, Concurrent, Multimedia, Network)
 
 ## Build
 
@@ -55,7 +55,7 @@ The script stages only `MaXXXPlayer.exe` and its deployed Qt/compiler runtime de
 
 The installer is for 64-bit Windows and bundles the Qt, multimedia plugin, and MinGW runtime files. End users do not need C++, Visual Studio, MinGW, or a separate Qt installation; Inno Setup is only required on the machine that builds the installer.
 
-The installer registers MaXXXPlayer as an available handler for AAC, AIFF, FLAC, M4A, MP3, OGG, OPUS, WAV, and WMA files. Use **Open with** or Windows **Default apps** to choose it; installation does not replace your current default. Double-clicked audio files then open in MaXXXPlayer with its icon.
+The installer registers MaXXXPlayer as an available handler for AAC, AIFF, FLAC, M4A, MP3, OGG, OPUS, WAV, and WMA files. Use **Open with** or Windows **Default apps** to choose it; installation does not replace your current default. Double-clicked audio files then open in MaXXXPlayer with its icon. Selecting multiple files opens them in one player instance; non-audio files in a mixed selection are ignored.
 
 ## SDD
 

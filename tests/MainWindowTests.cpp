@@ -463,15 +463,25 @@ void MainWindowTests::startupAudioPathsAreQueuedAndFirstTrackStarts()
     QVERIFY(directory.isValid());
     const QString firstPath = directory.filePath("first.wav");
     const QString secondPath = directory.filePath("second.wav");
+    const QString forwardedPath = directory.filePath("forwarded.wav");
+    const QString coverPath = directory.filePath("cover.jpg");
+    const QString notesPath = directory.filePath("notes.txt");
     QVERIFY(writeSilentWaveFile(firstPath));
     QVERIFY(writeSilentWaveFile(secondPath));
+    QVERIFY(writeSilentWaveFile(forwardedPath));
+    QFile cover(coverPath);
+    QVERIFY(cover.open(QIODevice::WriteOnly));
+    cover.close();
+    QFile notes(notesPath);
+    QVERIFY(notes.open(QIODevice::WriteOnly));
+    notes.close();
 
     QSettings settings;
     settings.remove("session");
     settings.setValue("session/trackPaths", QStringList{secondPath});
     settings.setValue("session/currentTrackIndex", 0);
 
-    MainWindow window(QStringList{firstPath, secondPath});
+    MainWindow window(QStringList{firstPath, coverPath, notesPath, secondPath});
     window.show();
     auto* playlist = window.findChild<QListWidget*>("playlist");
     auto* playback = window.findChild<PlaybackService*>();
@@ -481,6 +491,11 @@ void MainWindowTests::startupAudioPathsAreQueuedAndFirstTrackStarts()
     QTRY_COMPARE_WITH_TIMEOUT(playback->source().toLocalFile(), firstPath, 10000);
     QCOMPARE(playlist->item(0)->data(Qt::UserRole).toString(), firstPath);
     QCOMPARE(playlist->item(1)->data(Qt::UserRole).toString(), secondPath);
+
+    window.openExternalPaths({coverPath, notesPath, forwardedPath});
+    QTRY_COMPARE_WITH_TIMEOUT(playlist->count(), 3, 10000);
+    QCOMPARE(playlist->item(2)->data(Qt::UserRole).toString(), forwardedPath);
+    QCOMPARE(playback->source().toLocalFile(), firstPath);
 
     window.close();
     settings.remove("session");

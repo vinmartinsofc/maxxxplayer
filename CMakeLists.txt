@@ -14,7 +14,7 @@ set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTOUIC ON)
 set(CMAKE_AUTORCC ON)
 
-find_package(Qt6 6.5 REQUIRED COMPONENTS Widgets Concurrent Multimedia)
+find_package(Qt6 6.5 REQUIRED COMPONENTS Widgets Concurrent Multimedia Network)
 
 qt_add_executable(MaXXXPlayer
     src/AmbientStageWidget.cpp
@@ -34,6 +34,8 @@ qt_add_executable(MaXXXPlayer
     src/PlaybackService.h
     src/PlaylistFile.cpp
     src/PlaylistFile.h
+    src/SingleInstance.cpp
+    src/SingleInstance.h
     src/WaveformAnalysisService.cpp
     src/WaveformAnalysisService.h
     resources/brand.qrc
@@ -44,7 +46,7 @@ qt_add_executable(MaXXXPlayer
     src/WaveformWidget.h
 )
 
-target_link_libraries(MaXXXPlayer PRIVATE Qt6::Widgets Qt6::Concurrent Qt6::Multimedia)
+target_link_libraries(MaXXXPlayer PRIVATE Qt6::Widgets Qt6::Concurrent Qt6::Multimedia Qt6::Network)
 
 if(WIN32)
     set_target_properties(MaXXXPlayer PROPERTIES WIN32_EXECUTABLE TRUE)
@@ -178,4 +180,14 @@ if(BUILD_TESTING)
     endif()
     add_test(NAME MainWindowTests COMMAND MainWindowTests)
     set_tests_properties(MainWindowTests PROPERTIES TIMEOUT 30)
+
+    qt_add_executable(SingleInstanceTests
+        src/SingleInstance.cpp
+        src/SingleInstance.h
+        tests/SingleInstanceTests.cpp
+    )
+    target_include_directories(SingleInstanceTests PRIVATE src)
+    target_link_libraries(SingleInstanceTests PRIVATE Qt6::Core Qt6::Network Qt6::Test)
+    set_target_properties(SingleInstanceTests PROPERTIES AUTOMOC_COMPILER_PREDEFINES OFF)
+    add_test(NAME SingleInstanceTests COMMAND SingleInstanceTests)
 endif()

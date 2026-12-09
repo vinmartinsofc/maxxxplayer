@@ -39,6 +39,7 @@ public:
     explicit MainWindow(QWidget* parent = nullptr);
     explicit MainWindow(const QStringList& audioPaths, QWidget* parent = nullptr);
     ~MainWindow() override;
+    void openExternalPaths(const QStringList& paths);
 
 protected:
     void dragEnterEvent(QDragEnterEvent* event) override;

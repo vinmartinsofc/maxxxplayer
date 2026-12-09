@@ -1803,6 +1803,31 @@ void MainWindow::updateTaskbarButtons()
 }
 #endif
 
+void MainWindow::openExternalPaths(const QStringList& paths)
+{
+    QStringList supportedAudioPaths;
+    for (const QString& path : paths) {
+        const QFileInfo fileInfo(path);
+        if (fileInfo.isFile() && AudioFileScanner::supportsAudioExtension(path)) {
+            supportedAudioPaths.append(fileInfo.absoluteFilePath());
+        }
+    }
+
+    if (!supportedAudioPaths.isEmpty()) {
+        if (m_playlistWidget->count() == 0 && m_pendingScans.isEmpty() && !m_scanInFlight) {
+            m_pendingAutoplayPath = supportedAudioPaths.constFirst();
+            m_autoplayFirstTrack = true;
+        }
+        enqueuePaths(supportedAudioPaths);
+    }
+
+    if (isMinimized()) {
+        showNormal();
+    }
+    raise();
+    activateWindow();
+}
+
 void MainWindow::changeEvent(QEvent* event)
 {
     QMainWindow::changeEvent(event);

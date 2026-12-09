@@ -11,7 +11,7 @@
 
 - **UI:** Main window, playlist, transport controls, artwork presentation, and waveform widget. A vertical splitter lets the user resize the now-playing area and playlist.
 - **Windows taskbar:** Use the native taskbar thumbnail toolbar for Previous, Play/Pause, and Next; keep COM usage scoped to the UI window and retain Qt Multimedia as the playback owner.
-- **Windows file associations:** The per-user installer registers supported audio extensions as an available MaXXXPlayer handler and exposes its file-type capabilities to Windows. It never overrides the user's selected default; the executable accepts audio paths from Windows shell launches.
+- **Windows file associations:** The per-user installer registers supported audio extensions as an available MaXXXPlayer handler and exposes its file-type capabilities to Windows. It never overrides the user's selected default; a process lock enforces one instance, which receives subsequent launches over a local socket. Unsupported paths are filtered before playlist ingestion.
 - **Playback service:** Implemented with Qt Multimedia behind `PlaybackService`; exposes play, pause, seek, duration, position, metadata, and errors.
 - **Library/playlist:** Accept dropped files and folders, discover supported audio files, populate the queue asynchronously, allow rows to be reordered/removed/cleared, and save or restore ordered queues as UTF-8 M3U8 files.
 - **Playback session:** Persist the current ordered queue, selected track, playback position, and playing/paused state in local application settings. Restore after the window is usable; optionally search a chosen folder asynchronously for missing tracks by filename.
