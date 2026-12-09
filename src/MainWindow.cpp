@@ -237,6 +237,11 @@ void setThumbnailButton(THUMBBUTTON& button, UINT id, const wchar_t* tooltip,
 }
 
 MainWindow::MainWindow(QWidget* parent)
+    : MainWindow(QStringList{}, parent)
+{
+}
+
+MainWindow::MainWindow(const QStringList& audioPaths, QWidget* parent)
     : QMainWindow(parent)
     , m_titleLabel(nullptr)
     , m_artistLabel(nullptr)
@@ -1001,7 +1006,24 @@ MainWindow::MainWindow(QWidget* parent)
     applyTheme();
     updatePlaybackModeControls();
     updateTransportControls();
-    QTimer::singleShot(0, this, &MainWindow::beginSessionRestore);
+    if (audioPaths.isEmpty()) {
+        QTimer::singleShot(0, this, &MainWindow::beginSessionRestore);
+    } else {
+        QStringList supportedAudioPaths;
+        for (const QString& path : audioPaths) {
+            const QFileInfo fileInfo(path);
+            if (fileInfo.isFile() && AudioFileScanner::supportsAudioExtension(path)) {
+                supportedAudioPaths.append(fileInfo.absoluteFilePath());
+            }
+        }
+        if (supportedAudioPaths.isEmpty()) {
+            QTimer::singleShot(0, this, &MainWindow::beginSessionRestore);
+        } else {
+            m_pendingAutoplayPath = supportedAudioPaths.constFirst();
+            m_autoplayFirstTrack = true;
+            enqueuePaths(supportedAudioPaths);
+        }
+    }
 }
 
 MainWindow::~MainWindow()

@@ -35,6 +35,7 @@ private slots:
     void sessionStateIsSavedWhenWindowCloses();
     void sessionRestoresTrackAndPausedPosition();
     void sessionRestoresPlayingState();
+    void startupAudioPathsAreQueuedAndFirstTrackStarts();
 };
 
 namespace
@@ -453,6 +454,35 @@ void MainWindowTests::sessionRestoresPlayingState()
     window.close();
     QVERIFY(settings.value("session/position").toLongLong() >= 1000);
     QCOMPARE(settings.value("session/wasPlaying").toBool(), true);
+    settings.remove("session");
+}
+
+void MainWindowTests::startupAudioPathsAreQueuedAndFirstTrackStarts()
+{
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    const QString firstPath = directory.filePath("first.wav");
+    const QString secondPath = directory.filePath("second.wav");
+    QVERIFY(writeSilentWaveFile(firstPath));
+    QVERIFY(writeSilentWaveFile(secondPath));
+
+    QSettings settings;
+    settings.remove("session");
+    settings.setValue("session/trackPaths", QStringList{secondPath});
+    settings.setValue("session/currentTrackIndex", 0);
+
+    MainWindow window(QStringList{firstPath, secondPath});
+    window.show();
+    auto* playlist = window.findChild<QListWidget*>("playlist");
+    auto* playback = window.findChild<PlaybackService*>();
+    QVERIFY(playlist);
+    QVERIFY(playback);
+    QTRY_COMPARE_WITH_TIMEOUT(playlist->count(), 2, 10000);
+    QTRY_COMPARE_WITH_TIMEOUT(playback->source().toLocalFile(), firstPath, 10000);
+    QCOMPARE(playlist->item(0)->data(Qt::UserRole).toString(), firstPath);
+    QCOMPARE(playlist->item(1)->data(Qt::UserRole).toString(), secondPath);
+
+    window.close();
     settings.remove("session");
 }
 

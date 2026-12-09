@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.24)
 
 project(MaXXXPlayer
-    VERSION 0.1.0
+    VERSION 0.1.1
     DESCRIPTION "A lightweight music player with an interactive waveform"
     LANGUAGES CXX
 )
@@ -50,6 +50,9 @@ if(WIN32)
     set_target_properties(MaXXXPlayer PROPERTIES WIN32_EXECUTABLE TRUE)
     enable_language(RC)
     target_sources(MaXXXPlayer PRIVATE resources/app.rc)
+    set_property(SOURCE resources/app.rc APPEND PROPERTY OBJECT_DEPENDS
+        "${CMAKE_CURRENT_SOURCE_DIR}/resources/maxxxplayer.ico"
+    )
     target_link_libraries(MaXXXPlayer PRIVATE shell32 ole32)
 
     get_filename_component(QT_INSTALL_PREFIX "${Qt6_DIR}/../../.." ABSOLUTE)

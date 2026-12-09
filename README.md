@@ -55,6 +55,8 @@ The script stages only `MaXXXPlayer.exe` and its deployed Qt/compiler runtime de
 
 The installer is for 64-bit Windows and bundles the Qt, multimedia plugin, and MinGW runtime files. End users do not need C++, Visual Studio, MinGW, or a separate Qt installation; Inno Setup is only required on the machine that builds the installer.
 
+The installer registers MaXXXPlayer as an available handler for AAC, AIFF, FLAC, M4A, MP3, OGG, OPUS, WAV, and WMA files. Use **Open with** or Windows **Default apps** to choose it; installation does not replace your current default. Double-clicked audio files then open in MaXXXPlayer with its icon.
+
 ## SDD
 
 Product requirements and acceptance criteria are under `specs/`. Start with `specs/001-player-foundation/spec.md`; contributor handoff instructions are in `AGENTS.md`.

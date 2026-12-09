@@ -37,6 +37,7 @@ class MainWindow final : public QMainWindow
 
 public:
     explicit MainWindow(QWidget* parent = nullptr);
+    explicit MainWindow(const QStringList& audioPaths, QWidget* parent = nullptr);
     ~MainWindow() override;
 
 protected:
