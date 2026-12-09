@@ -11,7 +11,7 @@ int main(int argc, char* argv[])
     QApplication app(argc, argv);
     app.setApplicationName("MaXXXPlayer");
     app.setOrganizationName("MaXXXPlayer");
-    app.setApplicationVersion("0.1.2");
+    app.setApplicationVersion("0.1.3");
     app.setWindowIcon(QIcon(":/brand/maxxxplayer.ico"));
 
     const QStringList audioPaths = app.arguments().mid(1);

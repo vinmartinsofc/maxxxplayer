@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.24)
 
 project(MaXXXPlayer
-    VERSION 0.1.2
+    VERSION 0.1.3
     DESCRIPTION "A lightweight music player with an interactive waveform"
     LANGUAGES CXX
 )

@@ -46,12 +46,12 @@ Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs 
 
 [Registry]
 Root: HKCU; Subkey: "Software\Classes\Applications\MaXXXPlayer.exe"; ValueName: "FriendlyAppName"; ValueType: string; ValueData: "MaXXXPlayer"; Flags: uninsdeletekey
-Root: HKCU; Subkey: "Software\Classes\Applications\MaXXXPlayer.exe\shell\open"; ValueName: "MultiSelectModel"; ValueType: string; ValueData: "Player"; Flags: uninsdeletekey
-Root: HKCU; Subkey: "Software\Classes\Applications\MaXXXPlayer.exe\shell\open\command"; ValueType: string; ValueData: """{app}\MaXXXPlayer.exe"" %*"; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\Applications\MaXXXPlayer.exe\shell\open"; ValueName: "MultiSelectModel"; ValueType: string; ValueData: "Single"; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\Applications\MaXXXPlayer.exe\shell\open\command"; ValueType: string; ValueData: """{app}\MaXXXPlayer.exe"" ""%1"""; Flags: uninsdeletekey
 Root: HKCU; Subkey: "Software\Classes\MaXXXPlayer.AudioFile"; ValueType: string; ValueData: "MaXXXPlayer Audio File"; Flags: uninsdeletekey
 Root: HKCU; Subkey: "Software\Classes\MaXXXPlayer.AudioFile\DefaultIcon"; ValueType: string; ValueData: """{app}\MaXXXPlayer.exe"",0"
-Root: HKCU; Subkey: "Software\Classes\MaXXXPlayer.AudioFile\shell\open"; ValueName: "MultiSelectModel"; ValueType: string; ValueData: "Player"; Flags: uninsdeletekey
-Root: HKCU; Subkey: "Software\Classes\MaXXXPlayer.AudioFile\shell\open\command"; ValueType: string; ValueData: """{app}\MaXXXPlayer.exe"" %*"
+Root: HKCU; Subkey: "Software\Classes\MaXXXPlayer.AudioFile\shell\open"; ValueName: "MultiSelectModel"; ValueType: string; ValueData: "Single"; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\MaXXXPlayer.AudioFile\shell\open\command"; ValueType: string; ValueData: """{app}\MaXXXPlayer.exe"" ""%1"""
 Root: HKCU; Subkey: "Software\MaXXXPlayer\Capabilities"; ValueName: "ApplicationName"; ValueType: string; ValueData: "MaXXXPlayer"; Flags: uninsdeletekeyifempty
 Root: HKCU; Subkey: "Software\MaXXXPlayer\Capabilities"; ValueName: "ApplicationDescription"; ValueType: string; ValueData: "Music player for local audio files"; Flags: uninsdeletevalue
 Root: HKCU; Subkey: "Software\MaXXXPlayer\Capabilities"; ValueName: "ApplicationIcon"; ValueType: string; ValueData: """{app}\MaXXXPlayer.exe"",0"; Flags: uninsdeletevalue
